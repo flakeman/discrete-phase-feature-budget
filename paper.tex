@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+
+\title{Discrete Phase Feature Budget}
+\author{Vladimir Kulanov}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize a budget bound for three natural-number quantities: a dimension, a number of steps, and a number of features. If the steps do not exceed twice the dimension and the features do not exceed three times the steps, then the features do not exceed six times the dimension. The Lean 4 proof uses the \texttt{omega} tactic. The result is sharp, but makes no claim about what a step or feature represents beyond the stated numerical constraints.
+\end{abstract}
+
+\section{Introduction \& Motivation}
+
+Budget arguments often bound one resource through an intermediate count. Here, a dimension bounds the number of steps, and the steps bound the number of features. Composing the two constraints gives a direct feature bound. Although the arithmetic is elementary, formalization makes explicit the domain of the quantities, the hypotheses needed for the conclusion, and the scope of what has been proved.
+
+\section{Mathematical Model \& Definitions}
+
+Let $d,s,f\in\mathbb{N}$ denote the dimension, steps, and features, respectively. A triple $(d,s,f)$ is \emph{admissible} when
+\[
+s\leq 2d
+\qquad\text{and}\qquad
+f\leq 3s.
+\]
+These are the model's only assumptions. In particular, the words ``phase'' and ``feature'' introduce no additional structure or operational semantics.
+
+\section{Main Theorem \& Proof Sketch}
+
+\begin{theorem}[Discrete phase feature budget]
+For every $d,s,f\in\mathbb{N}$, if $s\leq 2d$ and $f\leq 3s$, then $f\leq 6d$.
+\end{theorem}
+
+\begin{proof}
+Multiplication by the nonnegative constant $3$ preserves the inequality $s\leq 2d$. Consequently,
+\[
+f\leq 3s\leq 3(2d)=6d.
+\]
+\end{proof}
+
+The coefficient $6$ is sharp under these assumptions: for any $d\in\mathbb{N}$, taking $s=2d$ and $f=6d$ satisfies both hypotheses and attains equality in the conclusion.
+
+\section{Formalization Architecture in Lean 4}
+
+The complete contents of \texttt{Proof.lean} are:
+\begin{verbatim}
+import Lean
+
+theorem discrete_phase_feature_budget
+    (dimension steps features : Nat)
+    (h_steps : steps ≤ 2 * dimension)
+    (h_features : features ≤ 3 * steps) :
+    features ≤ 6 * dimension := by
+  omega
+\end{verbatim}
+
+The three parameters have type \texttt{Nat}, corresponding to $d$, $s$, and $f$. The two named hypotheses encode admissibility, and the theorem's return type is the desired bound. The \texttt{omega} tactic discharges this linear arithmetic goal; its approach is related to the Omega test for integer arithmetic \cite{pugh1992}. The statement and proof use Lean 4's theorem-checking infrastructure \cite{lean4}.
+
+\section{Examples \& Limitations}
+
+For $d=4$, admissibility requires $s\leq 8$ and $f\leq 3s$; the theorem yields $f\leq 24$. Choosing $s=8$ and $f=24$ realizes the maximum allowed by these inequalities. For $d=0$, the hypotheses force $s=0$ and then $f=0$.
+
+The theorem does not assert that every admissible triple corresponds to a realizable process. Nor does it establish a runtime bound, a count of distinct features, or any relationship between features beyond the two supplied inequalities. Such conclusions would require additional definitions and hypotheses.
+
+\section{Verification \& Reproducibility}
+
+Place \texttt{Proof.lean} in a Lean 4 project whose Lake configuration includes it as a build target, then run \texttt{lake build}. To check the file directly from a configured project environment, run \texttt{lake env lean Proof.lean}. Successful checking confirms that Lean accepts the theorem as written. The displayed proof contains zero occurrences of \texttt{sorry}.
+
+\begin{thebibliography}{9}
+
+\bibitem{lean4}
+Leonardo de Moura and Sebastian Ullrich.
+\newblock The Lean 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction---CADE 28}, Lecture Notes in Computer Science, vol.~12699, pp.~625--635. Springer, 2021.
+
+\bibitem{pugh1992}
+William Pugh.
+\newblock The Omega test: A fast and practical integer programming algorithm for dependence analysis.
+\newblock \emph{Communications of the ACM}, 35(8):102--114, 1992.
+
+\end{thebibliography}
+
+\end{document}
